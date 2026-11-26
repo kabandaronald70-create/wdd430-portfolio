@@ -1,13 +1,14 @@
 import { Suspense } from "react";
-import { getProjects } from "@/lib/projects-db";
-import ProjectList from "@/components/ProjectList";
+import { getProjects } from "@/app/lib/data";
+import ProjectList from "@/app/components/ProjectList";
 
 async function FeaturedProjects() {
   const projects = await getProjects();
 
   return (
     <ProjectList
-      projects={projects.map(({ title, description, technologies, link }) => ({
+      projects={projects.map(({ id, title, description, technologies, link }) => ({
+        id,
         title,
         description,
         technologies,

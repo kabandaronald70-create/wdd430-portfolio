@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProjectById } from "@/lib/projects-db";
+import { getProjectById } from "@/app/lib/data";
 
 export async function GET(
   _request: Request,

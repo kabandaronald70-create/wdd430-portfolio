@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 interface ProjectCardProps {
+  id: number;
   title: string;
   description: string;
   technologies: string[];
@@ -6,6 +9,7 @@ interface ProjectCardProps {
 }
 
 export default function ProjectCard({
+  id,
   title,
   description,
   technologies,
@@ -13,7 +17,11 @@ export default function ProjectCard({
 }: ProjectCardProps) {
   return (
     <article className="flex h-full flex-col rounded-2xl border-2 border-slate-300 bg-slate-50/70 p-5 shadow-sm transition-colors hover:border-slate-400">
-      <h3 className="text-lg font-bold leading-snug text-slate-950">{title}</h3>
+      <h3 className="text-lg font-bold leading-snug text-slate-950">
+        <Link href={`/projects/${id}`} className="hover:underline">
+          {title}
+        </Link>
+      </h3>
       <p className="mt-3 flex-grow leading-relaxed text-slate-600">
         {description}
       </p>

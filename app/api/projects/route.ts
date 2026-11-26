@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getProjects } from "@/lib/projects-db";
+import { getProjects } from "@/app/lib/data";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);

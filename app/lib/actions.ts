@@ -1,5 +1,7 @@
 "use server";
 
+import { signIn, signOut, auth } from "@/auth";
+import { AuthError } from "next-auth";
 import { z } from "zod";
 import { sql } from "@vercel/postgres";
 import { revalidatePath } from "next/cache";
@@ -33,11 +35,21 @@ export type State = {
   message?: string | null;
 };
 
-// 1. CREATE ACTION (with validation state)
+// Helper function to verify authentication before mutations
+async function requireOwnerSession() {
+  const session = await auth();
+  if (!session?.user) throw new Error("Not authenticated");
+  return session;
+}
+
+// 1. CREATE ACTION
 export async function createProject(
   prevState: State,
   formData: FormData,
 ): Promise<State> {
+  // Verify authentication first
+  await requireOwnerSession();
+
   const validatedFields = ProjectFormSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description"),
@@ -72,18 +84,61 @@ export async function createProject(
   }
 
   revalidatePath("/projects");
-  redirect("/projects");
+  revalidatePath("/dashboard/projects");
+  redirect("/dashboard/projects");
 }
 
 // 2. UPDATE ACTION
 export async function updateProject(id: string, formData: FormData) {
-  // Keep your existing updateProject logic here,
-  // but make sure to add yearCompleted if you want to edit it too!
-  // For this activity, focus on the Create action.
+  // Verify authentication first
+  await requireOwnerSession();
+
+  const validatedFields = ProjectFormSchema.safeParse({
+    title: formData.get("title"),
+    description: formData.get("description"),
+    technologies: formData.get("technologies"),
+    type: formData.get("type"),
+    yearCompleted: formData.get("yearCompleted"),
+    link: formData.get("link") || undefined,
+  });
+
+  if (!validatedFields.success) {
+    throw new Error("Invalid project input.");
+  }
+
+  const { title, description, technologies, type, yearCompleted, link } =
+    validatedFields.data;
+  const techString = `{${technologies
+    .split(",")
+    .map((t) => `"${t.trim()}"`)
+    .join(",")}}`;
+
+  try {
+    await sql`
+      UPDATE projects 
+      SET title = ${title}, 
+          description = ${description}, 
+          technologies = ${techString}::text[], 
+          type = ${type}, 
+          year_completed = ${yearCompleted}, 
+          link = ${link || null}
+      WHERE id = ${id}
+    `;
+  } catch (error) {
+    console.error("Database Error:", error);
+    throw new Error("Failed to update project.");
+  }
+
+  revalidatePath("/projects");
+  revalidatePath("/dashboard/projects");
+  redirect("/dashboard/projects");
 }
 
 // 3. DELETE ACTION
 export async function deleteProject(id: string) {
+  // Verify authentication first
+  await requireOwnerSession();
+
   try {
     await sql`DELETE FROM projects WHERE id = ${id}`;
   } catch (error) {
@@ -91,4 +146,30 @@ export async function deleteProject(id: string) {
     throw new Error("Failed to delete project.");
   }
   revalidatePath("/projects");
+  revalidatePath("/dashboard/projects");
+}
+
+// 4. AUTHENTICATE ACTION
+export async function authenticate(
+  prevState: string | undefined,
+  formData: FormData,
+) {
+  try {
+    await signIn("credentials", formData);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case "CredentialsSignin":
+          return "Invalid email or password.";
+        default:
+          return "Something went wrong.";
+      }
+    }
+
+    throw error;
+  }
+}
+
+export async function signOutAction() {
+  await signOut({ redirectTo: "/" });
 }

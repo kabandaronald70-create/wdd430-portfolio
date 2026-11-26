@@ -1,12 +1,14 @@
-"use client"; // This directive makes it a Client Component
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { SignOutButton } from "./sign-out-button";
 
 export default function NavLinks() {
   const pathname = usePathname();
+  const { data: session, status } = useSession();
 
-  // Helper function to determine if a link is active
   const isActive = (path: string) => pathname === path;
 
   return (
@@ -63,6 +65,43 @@ export default function NavLinks() {
           Contact
         </Link>
       </li>
+
+      {status === "loading" ? (
+        <li>
+          <span className="text-blue-300">...</span>
+        </li>
+      ) : session?.user ? (
+        <>
+          <li>
+            <Link
+              href="/dashboard/projects"
+              className={
+                isActive("/dashboard") || pathname.startsWith("/dashboard/")
+                  ? "font-bold text-yellow-300 underline decoration-2 underline-offset-4"
+                  : "transition-colors hover:text-blue-100"
+              }
+            >
+              Dashboard
+            </Link>
+          </li>
+          <li>
+            <SignOutButton />
+          </li>
+        </>
+      ) : (
+        <li>
+          <Link
+            href="/login"
+            className={
+              isActive("/login")
+                ? "font-bold text-yellow-300 underline decoration-2 underline-offset-4"
+                : "transition-colors hover:text-blue-100"
+            }
+          >
+            Sign In
+          </Link>
+        </li>
+      )}
     </ul>
   );
 }

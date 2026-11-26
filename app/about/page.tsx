@@ -1,4 +1,4 @@
-import SkillCard from "@/components/SkillCard";
+import SkillCard from "@/app/components/SkillCard";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
